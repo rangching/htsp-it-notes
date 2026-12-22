@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>收案規則模擬器</title>
+<style>
+:root{--bg:#F4F9F9;--ink:#12343B;--dim:#4A6670;--line:#C9DAD9;--teal:#0B7A6B;--mint:#2FB5A0;--amber:#A55400;--coral:#C0392B;--blue:#1F5FA8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:14px 18px 24px}h1{font-size:22px;margin:0}h2{font-size:18px;margin:0 0 6px}p{margin:4px 0}.dim{color:var(--dim)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}button{font:inherit;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid #7E9AA0;background:#fff;color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:#fff;font-weight:700}button.go{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:700}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.grid{display:grid;grid-template-columns:330px 1fr;gap:18px;align-items:start}.panel{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.task{border-left:7px solid var(--mint);padding:4px 0 4px 14px;margin-bottom:12px}
+.ck{display:flex;gap:10px;min-height:44px;align-items:center;cursor:pointer}.ck input{width:22px;height:22px;accent-color:var(--teal);flex:none}
+input[type=range]{width:100%;min-height:36px;accent-color:var(--teal)}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:10px}
+.kpis div{background:#fff;padding:8px 12px}.kpis b{display:block;font-size:30px;line-height:1.25;font-variant-numeric:tabular-nums}.kpis .diff b{color:var(--coral)}
+.kpis small{font-size:14px;color:var(--dim)}.say{background:#E7F1F0;border-radius:6px;padding:8px 14px;margin-bottom:10px;min-height:3.4em}.say.bad{background:#FDF1EF}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:5px 10px 5px 0;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:14px;color:var(--dim)}
+tr.off{opacity:.62}tr.in td:first-child{box-shadow:inset 5px 0 var(--teal)}tr.dup td:first-child{box-shadow:inset 5px 0 var(--coral)}td:first-child,th:first-child{padding-left:12px}
+.st{font-weight:700}.in .st{color:var(--teal)}.dup .st{color:var(--coral)}ol{margin:6px 0;padding-left:22px}[hidden]{display:none!important}
+.card{border:2px solid var(--amber);border-radius:8px;padding:10px 14px;margin-bottom:10px;background:#FFF6EA}
+#backl a{display:inline-flex;align-items:center;min-height:44px;color:var(--teal)}
+@media(max-width:820px){.grid{display:flex;flex-direction:column;gap:10px;align-items:stretch}.grid>div,#main,#cmain{display:contents}.task{order:1;margin:0}.kpis{order:2;margin:0}.say{order:3;margin:0}#ctl,#cctl{order:4}.wrap{order:5}#cmain .panel{order:5}.kpis{grid-template-columns:1fr 1fr}.kpis div:last-child{grid-column:span 2}#ck div:last-child{grid-column:auto}main{padding:12px 12px 24px}}
+@media(max-width:560px){thead{display:none}table,tbody,tr,td{display:block}tr{padding:8px 0;border-bottom:1px solid var(--line)}td{border:0;white-space:normal;padding:1px 0 1px 12px}td[data-l]::before{content:attr(data-l) "：";color:var(--dim)}tr.in,tr.dup{box-shadow:inset 5px 0 var(--teal)}tr.dup{box-shadow:inset 5px 0 var(--coral)}tr td:first-child{box-shadow:none!important}}
+</style></head><body><main>
+<p id="backl" hidden><a href="../index.html#u02/notes">← 回單元 2</a></p><h1>收案規則模擬器</h1><p class="dim">12 筆虛構篩檢紀錄。改規則，看有效收案數怎麼變；數字由固定公式計算，沒有用 AI。示範資料沒有記達標日期，所以達標數只適合看季末。</p>
+<div class="tabs" id="tabs" role="group" aria-label="選擇實驗"><button data-t="dup">重複收案</button><button data-t="cut">統計截止日</button><button data-t="close">重複結案</button></div>
+<div class="grid"><div><div class="task" id="task"></div><div class="panel" id="ctl">
+  <label for="d">統計截止日：<b id="dv"></b></label><input id="d" type="range" min="0" max="110">
+  <label class="ck"><input type="checkbox" id="dedupe">以人去重</label>
+  <label class="ck"><input type="checkbox" id="uniq">確認時就擋下重複收案</label>
+  <label class="ck"><input type="checkbox" id="consent">一定要有本人同意</label>
+  <label class="ck"><input type="checkbox" id="elig">一定要符合條件</label>
+  <button id="reset">回到標準規則</button></div>
+  <div class="panel" id="cctl" hidden><div class="card"><b>收案卡 C-017</b><br>參加者代號 P-08<br>狀態：<b id="cs"></b></div>
+  <label class="ck"><input type="checkbox" id="guard" checked>已結案就不再重複記錄</label>
+  <button class="go" id="doClose">送出「結案」命令</button> <button id="creset">重來</button></div></div>
+<div><div id="main"><div class="kpis" id="k" aria-live="polite"></div><div class="say" id="say" role="status"></div><div class="wrap"><table><thead><tr><th>紀錄</th><th>參加者</th><th>篩檢日</th><th>同意</th><th>符合</th><th>確認日</th><th>結果</th></tr></thead><tbody id="tb"></tbody></table></div></div>
+<div id="cmain" hidden><div class="kpis" id="ck" style="grid-template-columns:repeat(3,1fr)"></div><div class="say" id="csay" role="status"></div><div class="panel"><h2>操作紀錄</h2><ol id="log"></ol></div></div></div></div>
+</main><script>// ============================================================
+//  計算規則：首頁互動、工作台與收案規則模擬器共用同一份
+//  全部是固定公式，沒有 AI 參與計算。示範資料為虛構。
+// ============================================================
+(function (root) {
+"use strict";
+
+/* ---------- 示範資料（虛構；來源為教學示範用 CSV，共 12 筆篩檢紀錄） ---------- */
+const DEMO_CSV = `record_id,person_token,screen_date,site,consent,eligible,confirmed_date,closed_date,closure_reason,target_met
+S-01,P-01,2027-01-09,甲據點,Y,Y,2027-01-16,,,N
+S-02,P-02,2027-01-09,甲據點,Y,Y,2027-01-18,,,Y
+S-03,P-03,2027-01-09,甲據點,N,Y,,,,
+S-04,P-04,2027-02-13,乙據點,Y,N,,,,
+S-05,P-05,2027-02-13,乙據點,Y,Y,2027-02-20,2027-03-25,轉院,N
+S-06,P-06,2027-02-13,乙據點,Y,Y,2027-02-22,,,Y
+S-07,P-07,2027-03-06,甲據點,Y,Y,,,,
+S-08,P-08,2027-03-06,甲據點,Y,Y,2027-03-13,,,Y
+S-09,P-08,2027-03-20,乙據點,Y,Y,2027-03-27,,,Y
+S-10,P-09,2027-03-20,乙據點,N,N,,,,
+S-11,P-02,2027-03-20,乙據點,Y,Y,,,,
+S-12,P-10,2027-03-28,甲據點,Y,Y,2027-04-06,,,N`;
+
+/* ---------- CSV ---------- */
+function parseCSV(text) {
+  const s = String(text).replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  const rows = []; let row = [], cell = "", q = false, quoted = false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q) {
+      if (c === '"') { if (s[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+      else cell += c;
+    } else if (c === '"' && cell === "" && !quoted) { q = true; quoted = true; }
+    else if (c === ",") { row.push(cell); cell = ""; quoted = false; }
+    else if (c === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; quoted = false; }
+    else cell += c;
+  }
+  if (q) throw new Error("CSV 的引號沒有成對");
+  if (cell !== "" || row.length || quoted) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.length > 1 || r[0] !== "");
+}
+// 試算表會把 = + - @ 開頭的文字當公式執行；匯出時補一個單引號，匯入時拿掉
+const guard = v => /^[=+@\t\r\n＝＋－＠]/.test(v) || (/^-/.test(v) && !/^-\d+(\.\d+)?$/.test(v)) || /^'[=+@\-\t\r\n＝＋－＠']/.test(v) ? "'" + v : v;
+const unguard = v => /^'[=+@\-\t\r\n＝＋－＠']/.test(v) ? v.slice(1) : v;
+function toCSV(header, rows) {
+  const enc = v => { v = guard(String(v ?? "")); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  return "\uFEFF" + [header, ...rows].map(r => r.map(enc).join(",")).join("\r\n") + "\r\n";
+}
+function csvObjects(text) {
+  const [head, ...body] = parseCSV(text);
+  if (!head) return [];
+  return body.map(r => Object.fromEntries(head.map((h, i) => [h.trim(), unguard(r[i] ?? "")])));
+}
+const DEMO = csvObjects(DEMO_CSV);
+
+/* ---------- 收案 KPI：與示範用 Python 程式同一套規則 ---------- */
+function enrollKpi(rows, cutoff, opt = {}) {
+  const o = { needConsent: true, needEligible: true, dedupe: true, ...opt };
+  const uniq = a => new Set(a.map(r => r.person_token)).size;
+  const q = rows.filter(r => r.screen_date <= cutoff);
+  const conf = q.filter(r => r.confirmed_date && r.confirmed_date <= cutoff &&
+    (!o.needConsent || r.consent === "Y") && (!o.needEligible || r.eligible === "Y"));
+  const closed = conf.filter(r => r.closed_date && r.closed_date <= cutoff);
+  const met = conf.filter(r => r.target_met === "Y");
+  const metP = new Set(met.map(r => r.person_token));
+  const n = a => o.dedupe ? uniq(a) : a.length;
+  const valid = n(conf);
+  return {
+    screens: q.length, screenPeople: uniq(q), confirmedRows: conf.length, valid,
+    closed: n(closed), met: n(met), rate: valid ? n(met) / valid : null,
+    closedNotMet: n(closed.filter(r => !metP.has(r.person_token))),
+    duplicates: conf.length - uniq(conf),
+    rows: { q, conf, closed, met }
+  };
+}
+
+/* ---------- KPI 達成率 ----------
+   有基準線：改善幅度達成率＝(實績 − 基準) ÷ (目標 − 基準)，越高越好與越低越好都適用
+   沒有基準線：越高越好＝實績 ÷ 目標；越低越好＝目標 ÷ 實績                              */
+// 看不懂就回傳 null，不猜；「萬」不自動換算
+const num = v => { const s = String(v ?? "").normalize("NFKC").replace(/[,\s]/g, "").replace(/^(NT\$?|\$)/i, "").replace(/[%元]$/, ""); return s === "" || !/^-?\d+(\.\d+)?$/.test(s) ? null : Number(s); };
+function achieve(k) {
+  const b = num(k.baseline), t = num(k.target), a = num(k.actual);
+  if ([k.baseline, k.target, k.actual].some(v => String(v ?? "").trim() && num(v) === null)) return { rate: null, how: "基準線、目標與實績請只填數字" };
+  if (t === null || a === null) return { rate: null, how: "填入目標與實績後計算" };
+  if (b !== null) {
+    if (t === b) return { rate: null, how: "目標與基準線相同，無法計算改善幅度" };
+    if ((k.direction === "down") !== (t < b)) return { rate: null, how: "目標方向與基準線矛盾，請檢查" };
+    return { rate: (a - b) / (t - b), how: "（實績 − 基準線）÷（目標 − 基準線）" };
+  }
+  if (k.direction === "down") return a <= 0 ? { rate: t >= a ? 1 : null, how: "實績為 0，已在目標以內" } : { rate: t / a, how: "目標 ÷ 實績（越低越好）" };
+  return t === 0 ? { rate: null, how: "目標為 0，無法相除" } : { rate: a / t, how: "實績 ÷ 目標（越高越好）" };
+}
+const light = (rate, yellow = 80) => rate === null ? "none" : rate * 100 >= 100 - 1e-9 ? "green" : rate * 100 >= yellow - 1e-9 ? "yellow" : "red";
+
+/* ---------- 資本門佔比警戒：28% 起黃燈、超過 30% 紅燈（用整數比較，避免小數誤差） ---------- */
+function capitalGate(capital, total) {
+  const c = Math.round(capital * 100), t = Math.round(total * 100);
+  if (!(t > 0) || c < 0) return { pct: null, level: "none", to28: null, to30: null };
+  const level = c * 100 > t * 30 ? "red" : c * 100 >= t * 28 ? "yellow" : "green";
+  return { pct: c / t * 100, level, to28: (t * 28 / 100 - c) / 100, to30: (t * 30 / 100 - c) / 100 };
+}
+
+/* ---------- 個資樣式檢查：只擋得到明顯樣式，不能代替人工判斷 ----------
+   每組樣式第 1 個括號是前一個字元或「病歷號」這類標籤，不屬於號碼。兩碼英文加 8 碼數字是統一發票格式，不擋。 */
+const PII = [
+  ["身分證或居留證號", /(^|[^A-Za-z0-9])[A-Za-z]-?[1289](?:\d{8}|\d{2}[ -]\d{3}[ -]\d{3})(?!\d)/g],
+  ["手機號碼", /(^|[^\d.])(?:\+?886[ -]?|0)9\d{2}[ .-]?(?:\d{3}[ .-]?\d{3}|\d{2}[ .-]?\d{4})(?!\d)/g],
+  ["病歷號", /(病歷號碼?\s*(?:為|是|[:：#])?\s*(?=[A-Za-z]?\d[\d-]{3})|病歷\s*(?=[A-Za-z]?\d{6}))[A-Za-z]?\d[\d-]*/g],
+  ["電子郵件", /()[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}/g]
+];
+const half = t => String(t ?? "").replace(/[\uFF0B\uFF0D\uFF0E\uFF10-\uFF19\uFF20-\uFF3A\uFF41-\uFF5A]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)); // 全形轉半形，長度不變
+const piiHit = text => { const s = half(text); return (PII.find(p => s.search(p[1]) >= 0) || [""])[0]; };
+// 命中的範圍：a 起點、b 終點、n 命中時的長度
+const piiRanges = text => { const s = half(text); return PII.flatMap(p => [...s.matchAll(p[1])].map(m => { const a = m.index + m[1].length, b = m.index + m[0].length; return { a, b, n: b - a }; })); };
+const piiApply = (text, rs) => { let out = "", at = 0; for (const r of [...rs].sort((x, y) => x.a - y.a)) { if (r.b <= at) continue; out += text.slice(at, Math.max(at, r.a)) + (r.a >= at ? "［已遮蔽］" : ""); at = r.b; } return out + text.slice(at); };
+const piiMask = text => piiApply(String(text ?? ""), piiRanges(text));
+// 逐鍵編輯：記住命中的那一段，刪到一半也繼續遮；剩 4 碼以下、整段換掉或變長而不再像號碼就解除。範圍外的文字一律照存
+function piiTrack(prev, v) {
+  const o = prev.v, hits = piiRanges(v); let p = 0, s = 0;
+  while (p < o.length && p < v.length && o[p] === v[p]) p++;
+  while (s < o.length - p && s < v.length - p && o[o.length - 1 - s] === v[v.length - 1 - s]) s++;
+  const oe = o.length - s, ne = v.length - s, d = v.length - o.length;
+  const old = prev.r.filter(({ a, b }) => !(p <= a && oe >= b)).map(({ a, b, n }) => ({
+    a: a <= p ? a : a >= oe ? a + d : p,
+    b: b === p && oe === p && /^\d/.test(half(v.slice(p, ne))) ? ne : b <= p ? b : b >= oe ? b + d : p, n
+  })).filter(x => x.a < x.b && x.b - x.a <= x.n && half(v.slice(x.a, x.b)).replace(/[^A-Za-z0-9]/g, "").length > 4 && !hits.some(h => h.a < x.b && x.a < h.b));
+  return { v, r: [...hits, ...old] };
+}
+
+const api = { DEMO, DEMO_CSV, parseCSV, toCSV, csvObjects, guard, unguard, enrollKpi, num, achieve, light, capitalGate, piiHit, piiMask, piiRanges, piiApply, piiTrack };
+root.RULES = api;
+if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);
+</script><script>
+"use strict";const R=window.RULES,$=i=>document.getElementById(i),day=i=>new Date(Date.UTC(2027,0,1+i)).toISOString().slice(0,10),STD=89;
+const TASK={dup:"<h2>P-08 有兩張收案卡，算幾個？</h2><p>P-08 在 3 月 13 日確認成 C-017，3 月 27 日又被確認成 C-021。先關掉「以人去重」看數字，再打開「確認時就擋下重複收案」。</p>",
+cut:"<h2>差一天，答案就不同</h2><p>把截止日拉到 3 月 26 日、3 月 27 日，再拉到 4 月 6 日。哪一天有效收案數真的增加了？</p>",close:"<h2>同一個命令送兩次</h2><p>網路不穩時，按鈕可能被按兩次。連按兩次「結案」，再取消勾選重做一次，比較結案事件的筆數。</p>"};
+if(window.top===window)$("backl").hidden=false;let tab="dup",card={closed:false,ev:[],n:0};
+function rowsNow(){if(!$("uniq").checked)return R.DEMO;const seen=new Set();return[...R.DEMO].sort((a,b)=>(a.confirmed_date||"9").localeCompare(b.confirmed_date||"9")).map(r=>{if(!r.confirmed_date)return r;const ok=(!$("consent").checked||r.consent==="Y")&&(!$("elig").checked||r.eligible==="Y");if(!ok)return r;if(seen.has(r.person_token))return{...r,confirmed_date:"",blocked:r.confirmed_date};seen.add(r.person_token);return r}).sort((a,b)=>a.record_id.localeCompare(b.record_id))}
+function draw(){const cut=day(+$("d").value),rows=rowsNow(),o={dedupe:$("dedupe").checked,needConsent:$("consent").checked,needEligible:$("elig").checked},k=R.enrollKpi(rows,cut,o),s=R.enrollKpi(R.DEMO,cut);
+$("dv").textContent=cut;$("d").setAttribute("aria-valuetext",cut);const p=x=>x===null?"—":(x*100).toFixed(1).replace(".0","")+"%",u=o.dedupe?"人":"筆";
+const c=(v,t,sv)=>`<div class="${v!==sv?"diff":""}"><b>${v}</b><small>${t}</small></div>`;
+$("k").innerHTML=c(k.screens,"篩檢紀錄（筆）",s.screens)+c(k.confirmedRows,"確認收案紀錄（筆）",s.confirmedRows)+c(k.valid,`有效收案數（${u}）`,s.valid)+c(k.met,`達標（${u}）`,s.met)+c(p(k.rate),"達標率",p(s.rate));
+const seen=new Set(),conf=[...k.rows.conf].sort((a,b)=>a.confirmed_date.localeCompare(b.confirmed_date)),dup=new Set();conf.forEach(r=>{if(seen.has(r.person_token))dup.add(r.record_id);seen.add(r.person_token)});
+$("tb").innerHTML=rows.map(r=>{let cl="off",t;const id=r.record_id;if(r.screen_date>cut)t="截止日後才篩檢";else if(dup.has(id)){cl="dup";t=o.dedupe?"重複，不再計一次":"重複，卻被計入"}else if(k.rows.conf.includes(r)){cl="in";t="計入有效收案"}else if(r.blocked&&r.blocked<=cut){cl="dup";t="已擋下重複收案"}else if(r.consent!=="Y"&&o.needConsent)t="沒有同意";else if(r.eligible!=="Y"&&o.needEligible)t="不符合條件";else if(r.confirmed_date>cut)t="截止日後才確認";else t="還沒有臨床確認";
+const n=id==="S-08"?"（C-017）":id==="S-09"?"（C-021）":"";return`<tr class="${cl}"><td data-l="紀錄">${id}</td><td data-l="參加者">${r.person_token}${n}</td><td data-l="篩檢日">${r.screen_date}</td><td data-l="同意">${r.consent==="Y"?"有":"無"}</td><td data-l="符合">${r.eligible==="Y"?"是":"否"}</td><td data-l="確認日">${r.confirmed_date||r.blocked||"—"}</td><td data-l="結果" class="st">${t}</td></tr>`}).join("");
+const bad=k.valid!==s.valid,m=[];if(!o.dedupe&&dup.size)m.push(`沒有去重，${dup.size} 筆重複收案被多算一次：應該是 ${s.valid} 人，卻報成 ${k.valid} 筆。達標數也一起被灌大。`);
+if(!o.needConsent||!o.needEligible)m.push("放寬條件後數字沒有變，是因為這批資料裡，沒同意或不符合的人剛好都沒有確認日期。規則仍要保留，下一批資料不一定這麼乾淨。");
+if($("uniq").checked&&cut>="2027-03-27")m.push("第二次確認在寫入時就被擋下，C-021 不會成立，收案紀錄從一開始就是乾淨的。");
+if(!m.length)m.push(k.valid?`${k.confirmedRows} 筆確認紀錄，去重後是 ${k.valid} 人；${k.met} 人達標，達標率 ${p(k.rate)}。`+(dup.size?"P-08 的第二張收案卡沒有增加人數。":""):`有 ${k.screens} 筆篩檢，還沒有人確認收案。篩檢不等於收案。`);
+$("say").innerHTML=m.join("<br>");$("say").className="say"+(bad?" bad":"");window.__kpi=k}
+function drawC(){const n=card.ev.filter(e=>e.k).length;$("cs").textContent=card.closed?"已結案（轉院）":"追蹤中";$("ck").innerHTML=`<div><b>${card.n}</b><small>送出命令（次）</small></div><div class="${n>1?"diff":""}"><b>${n}</b><small>結案事件（筆）</small></div><div><b>${card.closed?1:0}</b><small>實際結案（張）</small></div>`;
+$("log").innerHTML=card.ev.map(e=>`<li>${e.t}</li>`).join("")||"<li class='dim'>還沒有操作</li>";$("csay").className="say"+(n>1?" bad":"");$("csay").textContent=n>1?`只有 1 張卡結案，事件卻有 ${n} 筆。用事件數算結案，就會多報 ${n-1} 件。`:card.n>1?"命令送了不只一次，結案事件仍然只有 1 筆。重送幾次，結果都相同。":card.n?"第一次結案：狀態改成已結案，記一筆事件。再按一次試試看。":"這張卡還在追蹤中。結案一定要有原因，這裡的示範原因是轉院。"}
+function set(t){tab=t;document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t));$("task").innerHTML=TASK[t];const c=t==="close";$("ctl").hidden=$("main").hidden=c;$("cctl").hidden=$("cmain").hidden=!c;c?drawC():draw()}
+function std(){$("d").value=STD;$("dedupe").checked=$("consent").checked=$("elig").checked=true;$("uniq").checked=false;draw()}
+$("tabs").onclick=e=>{if(e.target.dataset.t)set(e.target.dataset.t)};["d","dedupe","uniq","consent","elig"].forEach(i=>$(i).addEventListener("input",draw));$("reset").onclick=std;
+$("doClose").onclick=()=>{card.n++;if(card.closed&&$("guard").checked)card.ev.push({t:"（沒有新增事件）收到結案命令：已經結案，不做任何改變"});else{card.closed=true;card.ev.push({k:1,t:"個案已結案（C-017，原因：轉院）"})}drawC()};
+$("creset").onclick=()=>{card={closed:false,ev:[],n:0};drawC()};std();set("dup");
+</script></body></html>

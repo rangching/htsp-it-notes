@@ -1,0 +1,4 @@
+_preview/
+docs/
+*.bak*
+.DS_Store
