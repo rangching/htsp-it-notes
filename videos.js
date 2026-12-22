@@ -8,7 +8,7 @@ window.SERIES_TRAILER = "";
 
 window.VIDEO_LINKS = {
   u01: { youtube: "", mp4: "", duration: "", sections: null, noVoice: "", short: "" },
-  u02: { youtube: "", mp4: "", duration: "", sections: null, noVoice: "", short: "" },
+  u02: { youtube: "jZdyRyBMKlM", mp4: "", duration: "12:17", sections: [12, 106, 188, 272, 344, 420, 507, 588, 673], noVoice: "", short: "" },
   u03: { youtube: "", mp4: "", duration: "", sections: null, noVoice: "", short: "" },
   u04: { youtube: "", mp4: "", duration: "", sections: null, noVoice: "", short: "" },
   u05: { youtube: "", mp4: "", duration: "", sections: null, noVoice: "", short: "" },
