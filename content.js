@@ -45,7 +45,7 @@ window.SERIES = {
   heroLabel: "互動示範：調整統計截止日，看有效收案數怎麼變",
   description: "深耕計畫資訊工作的 8 個自學單元與工作台：KPI 定義、唯讀資料管線、儀表板、AI 驗證、資安法規與成效評估。個人自學網站，非營新醫院官方網站。",
   capitalNote: "30% 是第二階段須知訂的上限，敘明理由並經審查同意者可例外，並按各年度分別計算；28% 是本站自訂的提早警戒線。以核定計畫為準。",
-  footer: "個人自學網站，非營新醫院官方網站。學習進度與工作台資料只存在這台裝置的瀏覽器，不會上傳。",
+  footer: "個人自學網站，非營新醫院官方網站。學習進度與工作台資料只存在這台裝置的瀏覽器，不會上傳。延伸自學：<a href=\"https://rangching.github.io/medical-ontology-notes/\" target=\"_blank\" rel=\"noopener\">醫學本體論與 FHIR 自學站</a>。",
   license: "© 2026 htsp-it-notes。原創文字與程式以 CC BY-NC-SA 4.0 授權；KaTeX 依其 MIT 授權。",
   contact: "https://github.com/rangching/htsp-it-notes/issues",
   disclaimer: "收案規則、人數、代號與金額範例都是虛構的教學示意，不是營新醫院的實際流程或政策，也不是醫療、法律或採購建議。計畫規定以核定計畫與主管機關最新公告為準。",
